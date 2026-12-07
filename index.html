@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="sl">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#141311" />
+    <title>Kockanje · Kocka mi je dušu pojela</title>
+    <link rel="icon" href="assets/die.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="game.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <button id="brand" class="brand" aria-label="Kockanje – začetni meni">
+          <span class="brand-icon" data-icon="dice"></span>Kockanje<span
+            class="brand-period"
+            >.</span
+          >
+        </button>
+        <div class="nav">
+          <button
+            class="sound icon-button"
+            aria-label="Izklopi zvok"
+            aria-pressed="true"
+          ></button
+          ><span class="nav-line"></span
+          ><button id="rules-button" class="rules-link">
+            <span data-icon="book"></span>Pravila igre
+          </button>
+        </div>
+      </header>
+      <main id="main"></main>
+      <footer>
+        <span><i class="tiny-diamond"></i> KOCKANJE</span
+        ><span>LOKALNA IGRA <i class="status-light"></i></span>
+      </footer>
+    </div>
+    <dialog id="dialog"><div id="dialog-content"></div></dialog>
+  </body>
+</html>
