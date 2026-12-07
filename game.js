@@ -288,7 +288,10 @@ function renderGame() {
       actions("Poglej", "peek", "eye", 'id="peek" disabled') +
       '<button class="text-btn" data-action="manual">' +
       icon("shake") +
-      "Premešaj z gumbom</button>";
+      "Premešaj z gumbom</button>" +
+      (typeof navigator.vibrate === "function"
+        ? '<button class="text-btn" data-action="vibration-test">Preizkusi vibracijo</button><p class="helper" id="vibration-status" role="status" hidden></p>'
+        : '<p class="helper">Ta brskalnik ne podpira vibracij pri tresenju.</p>');
   if (phase === "reveal") {
     body =
       '<div class="eyebrow private">' +
@@ -419,25 +422,40 @@ function listen() {
 }
 function onMotion(e) {
   if (phase !== "shake" || dialog.open || document.hidden) return;
-  let a = e.acceleration,
-    force = 0;
-  if (a && [a.x, a.y, a.z].every(Number.isFinite))
-    force = Math.hypot(a.x, a.y, a.z);
-  else {
-    a = e.accelerationIncludingGravity;
-    if (!a || ![a.x, a.y, a.z].every(Number.isFinite)) return;
-    if (gravitySample)
-      force =
-        Math.hypot(
-          a.x - gravitySample.x,
-          a.y - gravitySample.y,
-          a.z - gravitySample.z,
-        ) * 2;
-    gravitySample = { x: a.x, y: a.y, z: a.z };
+  const linear = e.acceleration;
+  const raw = e.accelerationIncludingGravity;
+  let force = 0;
+  if (linear && [linear.x, linear.y, linear.z].every(Number.isFinite))
+    force = Math.hypot(linear.x, linear.y, linear.z);
+  // Some devices provide a zero linear reading even while the raw sensor moves.
+  if (raw && [raw.x, raw.y, raw.z].every(Number.isFinite)) {
+    if (gravitySample) {
+      const change = Math.hypot(
+        raw.x - gravitySample.x,
+        raw.y - gravitySample.y,
+        raw.z - gravitySample.z,
+      );
+      force = Math.max(force, change * 2);
+    }
+    gravitySample = { x: raw.x, y: raw.y, z: raw.z };
   }
   if (force > 7 && performance.now() - lastMotion > 65) {
     lastMotion = performance.now();
     shake(330);
+  }
+}
+function vibrate(pattern) {
+  try {
+    return navigator.vibrate?.(pattern) === true;
+  } catch {
+    return false;
+  }
+}
+function vibrationMessage(message) {
+  const status = byId("vibration-status");
+  if (status && (status.hidden || status.textContent !== message)) {
+    status.hidden = false;
+    status.textContent = message;
   }
 }
 function shake(delay) {
@@ -446,9 +464,10 @@ function shake(delay) {
   stage.classList.add("mixing");
   byId("peek").disabled = true;
   byId("motion-status").textContent = "Mešanje …";
-  if (performance.now() - lastTap > 105) {
+  if (performance.now() - lastTap > 140) {
+    if (!vibrate(80))
+      vibrationMessage("Brskalnik je zavrnil zahtevo za vibracijo.");
     clack();
-    navigator.vibrate?.(25);
     lastTap = performance.now();
   }
   clearTimeout(settleTimer);
@@ -518,6 +537,13 @@ main.onclick = (e) => {
     case "manual":
       initSound();
       shake(630);
+      break;
+    case "vibration-test":
+      vibrationMessage(
+        vibrate([160, 90, 160])
+          ? "Začutiti bi moral dva sunka. Če ju ne čutiš, preveri nastavitve vibriranja telefona."
+          : "Brskalnik je zavrnil zahtevo za vibracijo.",
+      );
       break;
     case "peek":
       if (shaken && !byId("peek").disabled) {
